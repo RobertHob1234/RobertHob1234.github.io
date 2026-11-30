@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArtRECO — Robert Hoang</title>
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <a class="brand" href="../">Robert Hoang</a>
+  <span class="links"><a href="../#projects">Projects</a><a href="mailto:robertphihoang@gmail.com">Contact</a></span>
+</nav>
+
+<h1>ArtRECO</h1>
+<div class="muted">Non-Relational Recommendation via Contrastive Optimization &middot; Robert Hoang &middot; May 2026</div>
+<p class="small"><a href="https://github.com/RobertHob1234/ArtRECO">Embedding model repo</a> &middot; <a href="https://github.com/RobertHob1234/ArtRECO-Algorithm">Recommendation algorithm repo</a></p>
+<figure><img src="../assets/artreco/demo-feed.png" alt="ArtRECO demo feed of recommended artworks from the Art Institute of Chicago"></figure>
+
+<h2>Part I — Embedding model</h2>
+<p>Each artwork and caption is embedded with CLIP. Pretrained CLIP was trained on web image&ndash;caption pairs rather than curated museum art, so there&rsquo;s a domain shift. Full fine-tuning of ViT-B/16 risks overfitting on roughly 58k examples; LoRA trains under 1% of parameters, regularizes implicitly, and fits on a consumer GPU.</p>
+<p>For a frozen projection \(W \in \mathbb{R}^{d \times k}\), LoRA learns a low-rank update</p>
+$$W' = W + \frac{\alpha}{r} B A, \qquad A \in \mathbb{R}^{r \times k}, \qquad B \in \mathbb{R}^{d \times r}, \qquad r \ll \min(d, k).$$
+<p>\(A\) is Gaussian-initialized and \(B\) is zero, so training starts exactly at the pretrained model and gradually learns a domain-specific perturbation.</p>
+<p>Config: \(r = 8,\ \alpha = 16,\ p_{\mathrm{dropout}} = 0.05\). Adapters target <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, and <code>out_proj</code> in both the vision and text towers — ~600k trainable parameters out of ~150M (under 0.4%).</p>
+
+<h3>Contrastive training objective</h3>
+<p>Symmetric CLIP contrastive loss. For a batch of normalized image embeddings \(x_i\) and text embeddings \(t_j\), let \(s_{ij} = \tau^{-1} x_i^\top t_j\). The image&rarr;text and text&rarr;image losses are</p>
+$$\mathcal{L}_{I \to T} = -\frac{1}{B} \sum_{i} \log \frac{\exp(s_{ii})}{\sum_{j} \exp(s_{ij})}, \qquad \mathcal{L}_{T \to I} = -\frac{1}{B} \sum_{i} \log \frac{\exp(s_{ii})}{\sum_{j} \exp(s_{ji})}.$$
+<p>The final objective is \(\mathcal{L} = \tfrac{1}{2}(\mathcal{L}_{I \to T} + \mathcal{L}_{T \to I})\). Temperature is learned via \(\texttt{logit\_scale} = \log(1/\tau)\), clamped at \(\log(100)\) to prevent \(\tau\) collapse. Base CLIP weights stay frozen otherwise.</p>
+
+<h3>Optimization</h3>
+<ul>
+  <li>AdamW, lr \(10^{-4}\), weight decay 0.01.</li>
+  <li>Cosine schedule, 500 warmup steps.</li>
+  <li>Batch size 64, 5 epochs.</li>
+  <li>Mixed-precision fp16 with gradient scaling.</li>
+  <li>Held-out 5% split, recall@5 reported each epoch.</li>
+</ul>
+
+<h3>Embedding results</h3>
+<table>
+  <tr><th>Model</th><th>Image → Text</th><th>Text → Image</th><th>Average</th></tr>
+  <tr><td>Baseline CLIP</td><td>0.1659</td><td>0.1418</td><td>0.1539</td></tr>
+  <tr><td>LoRA-tuned CLIP</td><td>0.4152</td><td>0.4019</td><td>0.4086</td></tr>
+</table>
+<div class="caption">Table 1 — Recall@5 before and after LoRA tuning.</div>
+<p>Limitations: captions are synthesized from metadata, the dataset is modest for contrastive learning, and training uses in-batch negatives rather than hard-negative mining.</p>
+
+<h2>Part II — Recommendation algorithm</h2>
+<p>The recommendation layer uses the CLIP&ndash;LoRA embedding space to update preference state from clicks and split future feed slots between learned taste components and random exploration.</p>
+
+<h3>State</h3>
+<p>The user state is a set of weighted components \(\mathcal{S} = \{(s_i, v_i, k_i)\}\) with \(\sum_i s_i = 1\). Each component is either a <strong>taste</strong> component with a unit-norm vector \(v_i\), or the single <strong>random</strong> component, which has no vector and represents exploration mass.</p>
+
+<h3>Click update</h3>
+<p>Let \(c\) be the unit-norm embedding of the clicked artwork. Find the closest existing taste vector by cosine similarity, \(\sigma^* = \max_i \langle v_i, c \rangle\). If \(\sigma^* \ge \tau\), merge the click into that component with mixing rate \(\delta\):</p>
+$$v_{i^*} \leftarrow \mathrm{norm}\bigl((1-\delta) v_{i^*} + \delta c\bigr), \qquad s_{i^*} \leftarrow (1-\delta) s_{i^*} + \delta.$$
+<p>Otherwise spawn a new taste component \((\delta, c, \mathrm{taste})\). All other weights are scaled by \(1 - \delta\), which keeps the total mass at one.</p>
+
+<h3>Pruning</h3>
+<p>After the update, drop any component with weight below \(\varepsilon\) and renormalize the survivors so the weights still sum to one.</p>
+
+<h3>Feed allocation</h3>
+<p>Let \(R\) be the total weight on the random component. For a feed of length \(N\), give \(N_p = \mathrm{round}(N(1 - R))\) slots to personalized items and the remaining \(N_r = N - N_p\) to random exploration. Personalized slots are divided across taste components in proportion to their relative weight:</p>
+$$n_i \approx \frac{s_i}{1 - R} N_p.$$
+<p>The personalized and random items are then interleaved into the final feed.</p>
+
+<h3>Decay of random exploration</h3>
+<p>Clicks only merge with taste components, so the random weight decays geometrically: \(R_n = (1 - \delta)^n\). It drops below \(\varepsilon\) once \(n > \log\varepsilon / \log(1 - \delta)\). For \(\delta = 0.2\) and \(\varepsilon = 1/60\), that&rsquo;s about 19 clicks — after which the feed is fully personalized.</p>
+
+<h3>Conclusion</h3>
+<p>The update rule removes the cold-start setup stage: the system starts with random exploration and learns taste directly from clicks, so every interaction shapes the state immediately.</p>
+<p>Spawning new taste components when a click is far from existing ones lets the model carry multiple interests instead of collapsing into one profile. The random component keeps early recommendations exploratory, then decays as taste signal accumulates.</p>
+<footer><a href="../">&larr; Back to home</a></footer>
+</div>
+</body>
+</html>

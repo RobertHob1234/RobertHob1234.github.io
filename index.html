@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robert Hoang</title>
+<meta name="description" content="Robert Hoang — Computer Engineering student at UBC working on physics-aware video diffusion models.">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <a class="brand" href="./">Robert Hoang</a>
+  <span class="links">
+    <a href="#research">Research</a>
+    <a href="#experience">Experience</a>
+    <a href="#projects">Projects</a>
+    <a href="mailto:robertphihoang@gmail.com">Contact</a>
+  </span>
+</nav>
+
+<section class="intro">
+  <img src="assets/profile.jpg" alt="Robert Hoang">
+  <div>
+    <h1>Robert Hoang</h1>
+    <div class="muted">Computer Engineering, University of British Columbia &middot; Vancouver, BC</div>
+    <p>
+      I&rsquo;m a Computer Engineering student at UBC (BASc, expected April 2029), currently a research intern at
+      the UBC PhysAI Lab with Prof. Peter Yichen Chen, where I work on physics-aware video diffusion models.
+      I&rsquo;m also interested in probabilistic modeling, relational learning, ML systems, and UI design.
+    </p>
+    <p class="links">
+      <a href="mailto:robertphihoang@gmail.com">Email</a>
+      <a href="https://github.com/RobertHob1234">GitHub</a>
+      <a href="https://www.linkedin.com/in/roberthoang-ubc/">LinkedIn</a>
+    </p>
+  </div>
+</section>
+
+<h2 id="news">News</h2>
+<ul class="plain">
+  <li><span class="date">Nov 2026</span> &mdash; WorldInteract preprint released on <a href="https://arxiv.org/abs/2611.34730">arXiv</a> (under review, CVPR 2027).</li>
+  <li><span class="date">May 27, 2026</span> &mdash; Received the AML-TN grant ($5,000) for ongoing work on physics-aware diffusion models with Dr. Yichen Chen at UBC PhysAI.</li>
+  <li><span class="date">Apr 8, 2026</span> &mdash; Interviewed on CBC Calgary Eyeopener about Dayo, a shopping platform for local businesses.
+    <a href="https://www.cbc.ca/listen/live-radio/1-5-calgary-eyeopener/clip/16207385-a-shopping-platform-developed-calgary-student-simplifies-buying">[Listen]</a></li>
+  <li><span class="date">Mar 30, 2026</span> &mdash; Launched <a href="https://www.shopdayo.com/shop">Dayo</a> across Vancouver, Calgary, and Toronto.</li>
+</ul>
+
+<h2 id="research">Research</h2>
+<div class="entry">
+  <strong>WorldInteract: Controllable Streaming Video Generation for Multi-Material Interactions</strong><br>
+  Ahmed Hatem, Caoliwen Wang, <strong>Robert Hoang</strong>, et al.<br>
+  <span class="muted">Under review, CVPR 2027.</span>
+  <a href="https://arxiv.org/abs/2611.34730">[arXiv]</a> <a href="https://worldinteract.github.io/WorldInteract/">[Project page]</a>
+</div>
+
+<h2 id="experience">Experience</h2>
+<div class="entry">
+  <div class="entry-head"><strong>Research Intern &mdash; PhysAI Lab, UBC</strong><span class="date">Jan 2026 &ndash; Present</span></div>
+  <div class="muted small">Advisor: Prof. Peter Yichen Chen &middot; Vancouver, BC</div>
+  <ul>
+    <li>Physics-conditioned video diffusion models on Wan, using ControlNet-style spatial force conditioning for controllable video generation.</li>
+    <li>Trained ControlNet conditioning on 1&ndash;16 H100 GPUs; ran benchmarks and evaluation experiments.</li>
+    <li>Built NVIDIA Warp and PyBullet simulation pipelines: 30K simulations across 22 material classes and 2K+ assets, with aligned force, depth, and trajectory supervision.</li>
+  </ul>
+</div>
+<div class="entry">
+  <div class="entry-head"><strong>Data Analyst / Software Engineering Intern &mdash; Iconic Power Systems</strong><span class="date">May 2025 &ndash; Jan 2026</span></div>
+  <div class="muted small">Calgary, AB</div>
+  <ul>
+    <li>Fine-tuned YOLOv8 on 12K utility images (0.91 mAP@50, +18 pp small-object recall).</li>
+    <li>Python/SQL ETL over five years of ERP data; sentence-embedding SKU classifier (15K+ SKUs, 94% macro-F1).</li>
+    <li>LightGBM supplier-delay models (PR-AUC 0.42 &rarr; 0.71) and risk dashboards that cut reporting time by 80%.</li>
+    <li>OpenCV/ezdxf image-to-CAD pipeline (95% span connectivity), cutting drafting time from 1&ndash;2 hours to 5&ndash;10 minutes.</li>
+  </ul>
+</div>
+
+<h2 id="projects">Projects</h2>
+<ul class="plain">
+  <li><a href="projects/artreco.html"><strong>ArtRECO: Non-Relational Recommendation via Contrastive Optimization</strong></a> <span class="date">&middot; May 2026</span><br>
+    LoRA-tuned CLIP embeddings (Recall@5 15.4% &rarr; 40.9%) and a click-driven recommendation algorithm.</li>
+  <li><a href="projects/cold-start.html"><strong>A Cold-Start Dual-Encoder Embedding Pipeline</strong></a> <span class="date">&middot; Apr 2026</span><br>
+    Dual-encoder embeddings for bootstrapping graph-based recommendation before any interaction graph exists.</li>
+  <li><a href="https://www.shopdayo.com/shop"><strong>Dayo</strong></a> <span class="date">&middot; Mar 2026</span><br>
+    Founder. Shopping platform for local businesses in Vancouver, Calgary, and Toronto (FastAPI, PostgreSQL, AWS).</li>
+  <li><a href="https://github.com/RobertHob1234/exchange-engine"><strong>Exchange Engine</strong></a> <span class="date">&middot; Jul 2026</span><br>
+    Deterministic C++20 matching engine with price-time priority, event sourcing, and crash recovery; select()-based Winsock TCP gateway.</li>
+  <li><a href="projects/heterogeneous-graphs.html"><strong>Joint Representation Deep Learning in Heterogeneous Graphs</strong></a> <span class="date">&middot; Sep 2025</span><br>
+    Node-only vs. joint node&ndash;edge message passing (GCN vs. R-GCN) on transaction and social-network graphs.</li>
+  <li><a href="projects/future-atp-predictions.html"><strong>Future ATP Predictions</strong></a> <span class="date">&middot; Jul 2025</span><br>
+    My first neural network, built from scratch in NumPy.</li>
+</ul>
+
+<h2 id="about">Outside of work</h2>
+<p>
+  When I&rsquo;m away from the keyboard I&rsquo;m usually playing guitar, sitting at a piano, or out for a run.
+  I used to be into photography, film, and drawing. I&rsquo;m always listening to music &mdash; favourites are
+  John Mayer, Elliott Smith, and Oasis. I also made a short film: <a href="one-last-mile.html">One Last Mile</a>.
+</p>
+
+<footer>&copy; 2026 Robert Hoang</footer>
+</div>
+</body>
+</html>

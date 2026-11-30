@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joint Representation Deep Learning in Heterogeneous Graphs — Robert Hoang</title>
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../style.css">
+
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <a class="brand" href="../">Robert Hoang</a>
+  <span class="links"><a href="../#projects">Projects</a><a href="mailto:robertphihoang@gmail.com">Contact</a></span>
+</nav>
+
+<h1>Joint Representation Deep Learning in Heterogeneous Graphs</h1>
+<div class="muted">Robert Hoang &middot; September 2025 &middot; <a href="https://github.com/RobertHob1234/gcn-rgcn-learning-methods">Project repository</a></div>
+<figure class="row"><img src="../assets/gnn/profile.png" alt="preface illustration" width="134"><img src="../assets/gnn/diagram.webp" alt="graph network diagram" width="500"></figure>
+
+<h2>Preface</h2>
+<p>Over the last two and a half weeks I lost sleep, appetite, and a fair amount of sanity studying classical and modern graph neural networks. What began as a single ChatGPT prompt spiraled into a few too many unplanned dates with equations I didn&rsquo;t recognize, papers I couldn&rsquo;t follow, and code that refused to run.</p>
+<p>Everything that follows is the oversimplified aftermath.</p>
+
+<h2>Abstract</h2>
+<p>Graph neural networks (GNNs) provide a framework for learning on non-Euclidean relational data, enabling pattern recognition in domains where structure is not easily observable (at least not to me). This work examines two algorithmic approaches to message passing in heterogenous graphs: node-only updates and joint node&ndash;edge updates. This project presents both an intuitive perspective and a linear algebraic formulation of these update rules, followed by empirical evaluation on heterogeneous transaction data.</p>
+<p>My experiments highlight the tradeoffs between the simplicity of node-only updates and the additional expressivity gained by incorporating edge features. Results show that edge-aware updates can improve predictive performance in certain settings, though at the cost of increased complexity. Beyond performance metrics, this paper reflects on the mathematical intuition of the update rules and their implications for learning in heterogeneous graph structures.</p>
+
+<h2>Introduction</h2>
+<p>GNNs extend deep learning to non-Euclidean data structures, where data is organized into nodes and edges rather than arrays or sequences like tabular data. By combining node features with relational information, GNNs have achieved strong results in applications such as fraud detection, recommender systems, drug discovery, and social network analysis.</p>
+<p>Despite their success, the choice of update rules within a GNN remains an area of active research. Many models rely solely on node updates, treating edges as fixed carriers of connectivity, while others explicitly incorporate edge features into the update process. This design choice influences both the expressive power of the model and its computational complexity.</p>
+<p>In this work, I examine and compare two approaches to message passing in bipartite graphs: node-only updates and joint node&ndash;edge updates. My goal is not only to evaluate their performance on 24 million points of transactional data and 4 million points of social network data, but also to highlight the trade-offs between simplicity and expressivity, and to provide a personal record of what I learned while experimenting with different update rules in GNNs.</p>
+
+<h2>Background</h2>
+<p>Graphs represent data where relationships can often matter as much as the entities themselves. In a heterogenous graph, nodes are split into multiple classes with edges connecting across sets. More generally, heterogeneous graphs allow multiple node and edge types, capturing richer relational structures.</p>
+<p>GNNs extend deep learning to these settings through message passing: nodes collect information from their neighbors, aggregate it, and update their state. The rule looks like this:</p>
+<figure><img src="../assets/gnn/formula-1.png" alt="GNN update rule" width="358"></figure>
+<p>A node &ldquo;listens&rdquo; to its neighbors, compresses what it hears, and transforms that into a new representation. Classic models like GCN discovered by Kipf &amp; Welling in 2017 (what we will be using), GraphSAGE (Hamilton et al., 2017), and GAT (Velickovic et al., 2018) refined this idea for scalability and attention. Later, models such as R-GCN, HAN, and HGT extended GNNs to heterogeneous graphs. More recent work also explores edge-aware updates, where edges carry features or even learn their own embeddings — an important idea for domains like recommendation or fraud detection.</p>
+
+<h2>Node updating process</h2>
+<p>What follows is an oversimplified explanation of the mathematical process underlying a GNN forward pass.</p>
+<p>Assume you already have a sampled subgraph with feature matrix</p>
+<figure><img src="../assets/gnn/formula-2.png" alt="feature matrix" width="100"></figure>
+<p>and an edge index matrix of the forms</p>
+<figure><img src="../assets/gnn/formula-3.png" alt="edge index matrix" width="214"></figure>
+<p>In one layer, you first apply a linear transformation to get source and destination embeddings.</p>
+<figure><img src="../assets/gnn/formula-4.png" alt="linear transformation" width="266"></figure>
+<p>Then, for each destination node, you gather all incoming source embeddings into source and destination matrices and perform a segmented reduction to aggregate them.</p>
+<figure class="row">
+  <img src="../assets/gnn/formula-5.png" alt="Src matrix definition" width="108"><img src="../assets/gnn/formula-6.png" alt="Src matrix values" width="116">
+  <img src="../assets/gnn/formula-7.png" alt="Dst matrix definition" width="116"><img src="../assets/gnn/formula-8.png" alt="Dst matrix values" width="108">
+</figure>
+<p>Finally, you concatenate the aggregated neighbor embedding with the node&rsquo;s own transformed embedding and apply a non-linearity typically following this formula. Note that h<sub>j</sub> and h<sub>k</sub> are some combination (typically concatenation) of a node&rsquo;s source or destination embeddings on a directed graph.</p>
+<p>or more formally</p>
+<figure><img src="../assets/gnn/formula-9.png" alt="formal node update rule" width="284"></figure>
+
+<h2>Edge updating process</h2>
+<p>For each edge e = i &rarr; j, we construct a combined representation from the source node, destination node, and edge features. We then apply a non-linearity to get the updated edge embedding.</p>
+
+<h2>Experiments</h2>
+<p>I initially began with IBM&rsquo;s fraud dataset, which contained over 24 million transactions across 100,000 merchants and 2,000 users. At first, I thought this dataset would be ideal, but I quickly found that the class prevalence was only 0.12% which made it extremely difficult to train without over sampling. I spent hours preprocessing and hand-building a full edge index, resulting in a graph that took up nearly 8 GB of space and required hours of training per run. Ultimately, the model underperformed badly. Structural anomalies weren&rsquo;t the real signal in this dataset — most fraud could be picked up with a simple multilayer perceptron using the raw features alone, making a graph-based approach unnecessary overhead.</p>
+<p>Given this, I shifted focus to the DGraph dataset which consisted of only 4 million edges with 3 million nodes (still not great numbers for structural anomalies but whatever), which targets fraudulent users on a fintech platform. Unlike IBM&rsquo;s dataset, this one was smaller, better structured, and already came with an edge index and useful preprocessing. I designed experiments to compare a vanilla GCN against a Relational GCN (RGCN) to evaluate whether explicitly modeling edge types and relationships meaningfully improved performance.</p>
+<p>At this point, practicality mattered more than exhaustive optimization given that I expected the project to finish a week earlier. I therefore limited training to ~30 minutes per model with simple, untuned GCN and RGCN architectures in PyTorch Geometric. Using a patience of 10, both models reached a relatively flat loss curve. The RGCN outperformed the vanilla GCN in accuracy by 5% and by 4% in recall, which looks marginal but can actually represent a meaningful jump in real-world anomaly detection systems.</p>
+<figure class="row">
+  <img src="../assets/gnn/result-1.png" alt="result comparison" width="255"><img src="../assets/gnn/result-2.png" alt="result comparison" width="289">
+  <img src="../assets/gnn/screenshot-1.png" alt="performance screenshot" width="395"><img src="../assets/gnn/screenshot-2.png" alt="performance screenshot" width="395">
+</figure>
+
+<h2>Explanation</h2>
+<p>The RGCN outperformed the vanilla GCN primarily because it can model different relation types explicitly, rather than treating all edges as homogeneous. In relational data, the kind of interaction between nodes (e.g., collaboration, communication, or ownership) often carries more signal than the mere presence of a connection. In some sense, it&rsquo;s kind of like how the interactions between people carry more information about their relationship than their individual traits.</p>
+<p>By separating these interactions, RGCNs can capture patterns that a GCN would not. However, since the DGraph dataset included very limited edge features, the benefit here seemed to be marginal, and the performance gap could have been much larger on a richer graph.</p>
+
+<h2>Conclusion</h2>
+<p>Even though the models I built are far from perfect and by no means close to industry standard, this project taught me a lot. Just two weeks and a half ago I didn&rsquo;t know anything about GNNs, GCNs, RGCNs, or that they even existed, and now I&rsquo;ve gone through the process of preprocessing and building graphs, sampling subgraphs, updating nodes and edges, and comparing their effects in practice.</p>
+<p>The world is built on relationships, and I believe that graph neural networks are one step toward capturing them. I think that Bertalanffy said it best:</p>
+<blockquote>&ldquo;The whole is more than the sum of its parts, not in an ultimate, metaphysical sense, but in the important pragmatic sense that the parts are shaped by the relations in which they stand.&rdquo;</blockquote>
+<p>Thank you for reading.</p>
+<footer><a href="../">&larr; Back to home</a></footer>
+</div>
+</body>
+</html>
